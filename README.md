@@ -233,6 +233,7 @@ What clearing it takes: dropping the 44 info findings alone gives about 58. Clea
 | `php/extract-usage` | heuristic | `warn` | `manual` | `extract()`, which hides where variables come from (plugin) |
 | `php/debug-dump` | heuristic | `warn` | `manual` | `var_dump`, `dd`, `print_r` left in code (plugin) |
 | `php/error-suppression` | heuristic | `warn` | `manual` | `error_reporting(0)` (plugin) |
+| `php/query-in-loop` | heuristic | `warn` | `manual` | Eloquent or query-builder call inside a `foreach`/`for`/`while` body, so it runs once per iteration (N+1); skips `tests/`, seeders and factories (plugin) |
 | `shell/syntax-error` | structural | `error` | `manual` | `bash -n` rejected the script. Plugin; needs `bash`; if `bash` cannot start, the file is skipped |
 | `shell/eval-usage` | heuristic | `error` | `manual` | `eval` in shell scripts (plugin) |
 | `shell/curl-pipe-sh` | heuristic | `error` | `manual` | `curl` or `wget` piped straight into `sh` or `bash` (plugin) |
