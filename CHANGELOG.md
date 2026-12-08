@@ -6,16 +6,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Fixed
-- `unshit note` now validates the rule id against the known detector, skills, and plugin rule ids (plus `general`). An unknown id exits 2 with closest-id suggestions and does not write to `.unshit/feedback.jsonl`.
-- `unshit hotspots` outside a git work tree no longer prints `churn: 0 commits / 0 lines` on every row as if it had measured churn. The header now says `churn: unavailable (not a git work tree)` once, and files rank by finding density alone.
-- `ts/unused-file` now reports orphan `.vue`, `.svelte` and `.astro` components. It still never reports one that a loader could reach: `import.meta.glob`, `require.context`, a template-literal `import()`, a quoted path through a bundler alias the import graph does not resolve, or a Nuxt `components/` auto-registration. `.astro` is reported only when `.astro` is in `include`.
-- A malformed `unshit.config.json` now fails with `unshit.config.json: <parse error>` instead of a bare parser message that does not say which file it came from.
-- `ts/unused-file` no longer reports `*_test.*` / `*_spec.*` files, or `gulpfile.*`, `Gruntfile.*`, `webpack.mix.*`, as dead code. The test runner and those tools load them by name with no import, so they were false positives, and `fix --delete-files` would have deleted them.
+- `ts/unused-file` no longer reports `*_test.*` / `*_spec.*` files, or `gulpfile.*`, `Gruntfile.*`, `webpack.mix.*`, as dead code (#27). The test runner and those tools load them by name with no import, so they were false positives, and `fix --delete-files` would have deleted them.
+- `ts/unused-file` now reports orphan `.vue`, `.svelte` and `.astro` components (#37). It still never reports one that a loader could reach: `import.meta.glob`, `require.context`, a template-literal `import()`, a quoted path through a bundler alias the import graph does not resolve, or a Nuxt `components/` auto-registration. `.astro` is reported only when `.astro` is in `include`.
+- `unshit note` now validates the rule id against the known detector, skills, and plugin rule ids (plus `general`) (#88). An unknown id exits 2 with closest-id suggestions and does not write to `.unshit/feedback.jsonl`.
+- `unshit hotspots` outside a git work tree no longer prints `churn: 0 commits / 0 lines` on every row as if it had measured churn (#89). The header now says `churn: unavailable (not a git work tree)` once, and files rank by finding density alone.
+- A malformed `unshit.config.json` now fails with `unshit.config.json: <parse error>` instead of a bare parser message that does not say which file it came from (#87).
 
 ### Changed
-- `unshit.config.json` keys that unshit does not read now print one warning naming the key, with a suggestion when it is one edit away from a real key. A typo such as `scanComponentStyle` used to do nothing at all and the scan still looked correct.
-- A scan that analyzed no files is now `INCOMPLETE (no files analyzed)`: it prints no grade and exits 3, so a CI guard cannot pass on a project it never looked at. Before, an empty scan, or one whose every file was excluded or unsupported, printed `100/100 (Grade A)` and exited 0. This changes the `scan` contract for zero-file projects.
+- **Breaking for anyone relying on exit 0 for an empty scan:** a scan that analyzed no files is now `INCOMPLETE (no files analyzed)` and exits 3 (#43). It prints no grade, so a CI guard cannot pass on a project it never looked at. Before, an empty scan, or one whose every file was excluded or unsupported, printed `100/100 (Grade A)` and exited 0. The frozen-benchmark harness treats exit 3 as an incomplete result rather than a failure; one parity case (`hard-negatives/god-generated-dart`) was re-recorded for it.
+- `unshit.config.json` keys that unshit does not read now print one warning naming the key, with a suggestion when it is one edit away from a real key (#86). A typo such as `scanComponentStyle` used to do nothing at all and the scan still looked correct.
 - `slop/redundant-catch` on an empty `catch {}` is now `info` with fixability `manual` (it was `warn` / `ai`). Cleanup like `try { stream.destroy(); } catch {}` is idiomatic, and the fixer never touched these, so the finding promised a fix that was always skipped. A comment inside the block saying why it is safe still silences it. A catch that only rethrows is unchanged: `warn`, and `fix --apply` unwraps it.
+
+### Internal
+- `tests/readme-cli-coverage.test.ts` fails when a command in `--help` has no row in the README CLI table, or a row documents a command that does not exist (#91). `structure`, `skills` and `standards` had drifted out of the README once already, with nothing to catch it.
+- `benchmark/frozen/run.mjs` reads `unshit scan` exit 3 as an incomplete result instead of a failure, and the parity snapshot records the one case that moved because of it (#43).
 
 ## [1.1.0] - 2026-12-07
 
