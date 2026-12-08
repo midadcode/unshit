@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-08
+
 ### Fixed
 - `ts/unused-file` no longer reports `*_test.*` / `*_spec.*` files, or `gulpfile.*`, `Gruntfile.*`, `webpack.mix.*`, as dead code (#27). The test runner and those tools load them by name with no import, so they were false positives, and `fix --delete-files` would have deleted them.
 - `ts/unused-file` now reports orphan `.vue`, `.svelte` and `.astro` components (#37). It still never reports one that a loader could reach: `import.meta.glob`, `require.context`, a template-literal `import()`, a quoted path through a bundler alias the import graph does not resolve, or a Nuxt `components/` auto-registration. `.astro` is reported only when `.astro` is in `include`.
@@ -397,7 +399,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - npm package metadata.
 
-[Unreleased]: https://github.com/elbayoumi/unshit/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/elbayoumi/unshit/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/elbayoumi/unshit/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/elbayoumi/unshit/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/elbayoumi/unshit/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/elbayoumi/unshit/compare/v0.12.0...v1.0.0
