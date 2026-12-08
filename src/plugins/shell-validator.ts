@@ -5,6 +5,12 @@ import { pathToFileURL } from 'node:url';
  * runs `bash -n` syntax check (when `bash` is on PATH) plus basic shell safety rules,
  * outputting strict JSON `Finding[]` on stdout.
  */
+export const SHELL_RULE_IDS = [
+  'shell/eval-usage',
+  'shell/curl-pipe-sh',
+  'shell/syntax-error',
+] as const;
+
 export function renderShellPluginScript(): string {
   return `import { execFile } from 'node:child_process';
 import { realpathSync } from 'node:fs';

@@ -5,6 +5,14 @@ import { pathToFileURL } from 'node:url';
  * runs `php -l` syntax check (when `php` is on PATH) plus basic PHP rules,
  * outputting strict JSON `Finding[]` on stdout.
  */
+export const PHP_RULE_IDS = [
+  'php/eval-usage',
+  'php/debug-dump',
+  'php/extract-usage',
+  'php/error-suppression',
+  'php/syntax-error',
+] as const;
+
 export function renderPhpPluginScript(): string {
   return `import { execFile } from 'node:child_process';
 import { realpathSync } from 'node:fs';

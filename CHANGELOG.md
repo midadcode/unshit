@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Fixed
+- `unshit note` now validates the rule id against the known detector, skills, and plugin rule ids (plus `general`). An unknown id exits 2 with closest-id suggestions and does not write to `.unshit/feedback.jsonl`.
 - `unshit hotspots` outside a git work tree no longer prints `churn: 0 commits / 0 lines` on every row as if it had measured churn. The header now says `churn: unavailable (not a git work tree)` once, and files rank by finding density alone.
 - `ts/unused-file` now reports orphan `.vue`, `.svelte` and `.astro` components. It still never reports one that a loader could reach: `import.meta.glob`, `require.context`, a template-literal `import()`, a quoted path through a bundler alias the import graph does not resolve, or a Nuxt `components/` auto-registration. `.astro` is reported only when `.astro` is in `include`.
 - A malformed `unshit.config.json` now fails with `unshit.config.json: <parse error>` instead of a bare parser message that does not say which file it came from.

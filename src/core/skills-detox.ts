@@ -3,13 +3,16 @@ import { cp, mkdir, readdir, readFile, stat } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import type { Severity } from '../contracts.js';
 
-export type SkillRuleId =
-  | 'skills/invalid-frontmatter'
-  | 'skills/stub-skill'
-  | 'skills/bloated-skill'
-  | 'skills/broken-ref'
-  | 'skills/unsynced-split'
-  | 'skills/overlap';
+export const SKILL_RULE_IDS = [
+  'skills/invalid-frontmatter',
+  'skills/stub-skill',
+  'skills/bloated-skill',
+  'skills/broken-ref',
+  'skills/unsynced-split',
+  'skills/overlap',
+] as const;
+
+export type SkillRuleId = (typeof SKILL_RULE_IDS)[number];
 
 export interface SkillFinding {
   ruleId: SkillRuleId;

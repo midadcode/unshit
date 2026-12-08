@@ -10,6 +10,13 @@ export async function runNoteCommand(rest: string[]): Promise<number> {
     console.error(`Usage: unshit note <rule-id|general> "<what is wrong or missing>" [--kind ${FEEDBACK_KINDS.join('|')}] [--file <path>]`);
     return 2;
   }
+  const { KNOWN_RULE_IDS, closestRuleIds } = await import('../core/rule-ids.js');
+  if (!KNOWN_RULE_IDS.includes(rule)) {
+    console.error(`Unknown rule id: ${rule}`);
+    const suggestions = closestRuleIds(rule);
+    if (suggestions.length > 0) console.error(`Did you mean: ${suggestions.join(', ')}?`);
+    return 2;
+  }
   await addFeedback(process.cwd(), { kind, rule, file: getOpt(rest, '--file'), note: noteParts.join(' '), source: 'manual' });
   console.log(`Recorded ${kind} for ${rule} in .unshit/feedback.jsonl`);
   return 0;
