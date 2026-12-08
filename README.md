@@ -233,6 +233,8 @@ What clearing it takes: dropping the 44 info findings alone gives about 58. Clea
 | `php/extract-usage` | heuristic | `warn` | `manual` | `extract()`, which hides where variables come from (plugin) |
 | `php/debug-dump` | heuristic | `warn` | `manual` | `var_dump`, `dd`, `print_r` left in code (plugin) |
 | `php/error-suppression` | heuristic | `warn` | `manual` | `error_reporting(0)` (plugin) |
+| `php/sql-non-sargable` | heuristic | `warn` | `manual` | A query shape that cannot use an index: a `LIKE` whose pattern starts with a wildcard, a function wrapped around the column, `whereDate()` and friends (plugin) |
+| `php/sql-missing-index` | heuristic | `warn` | `manual` | A `where` or `join` column with no index covering it, read from the migrations the scan picks up; stays silent when no migration is present (plugin) |
 | `shell/syntax-error` | structural | `error` | `manual` | `bash -n` rejected the script. Plugin; needs `bash`; if `bash` cannot start, the file is skipped |
 | `shell/eval-usage` | heuristic | `error` | `manual` | `eval` in shell scripts (plugin) |
 | `shell/curl-pipe-sh` | heuristic | `error` | `manual` | `curl` or `wget` piped straight into `sh` or `bash` (plugin) |

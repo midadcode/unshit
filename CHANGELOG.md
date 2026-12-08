@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- `php/sql-non-sargable` and `php/sql-missing-index`, two PHP plugin rules for queries an index cannot help. The first flags a shape that defeats an index on its own: a `LIKE` whose pattern starts with a wildcard, a function wrapped around the column in a `where` or `having`, and `whereDate()`/`whereYear()`/`whereMonth()`/`whereDay()`/`whereTime()`. The second flags a `where` or `join` column that no index covers, read from the migrations the scan picked up, and reports nothing at all when no migration is in the scanned set. Both are `warn` and only run with `--allow-plugins`. A repo that already registered the plugin keeps its old generated script, so delete `.unshit/plugins/php-validator.mjs` and re-run `unshit init --auto` to pick the rules up.
+
 ## [1.1.1] - 2026-12-08
 
 ### Fixed

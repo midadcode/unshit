@@ -1,4 +1,5 @@
 import { pathToFileURL } from 'node:url';
+import { PHP_SQL_RULES_SOURCE } from './php-sql-rules.js';
 
 /**
  * Returns a self-contained ESM plugin script for `.php` files:
@@ -48,7 +49,7 @@ const PHP_RULES = [
     message: 'Avoid error_reporting(0); handle or log errors explicitly.',
   },
 ];
-
+${PHP_SQL_RULES_SOURCE}
 async function checkPhpSyntax(absPath, relPath) {
   try {
     await execFileAsync('php', ['-l', absPath], { timeout: 5000 });
@@ -104,6 +105,7 @@ function scanPhpRules(content, relPath) {
 
 export async function analyzePhpFiles(files) {
   const findings = [];
+  const sqlSchema = await buildPhpSqlSchema(files);
   for (const file of files) {
     if (!file || typeof file.absPath !== 'string' || typeof file.relPath !== 'string') continue;
     const syntaxFinding = await checkPhpSyntax(file.absPath, file.relPath);
@@ -111,6 +113,8 @@ export async function analyzePhpFiles(files) {
     try {
       const content = await readFile(file.absPath, 'utf8');
       findings.push(...scanPhpRules(content, file.relPath));
+      findings.push(...scanPhpSqlNonSargable(content, file.relPath));
+      findings.push(...scanPhpSqlMissingIndex(content, file.relPath, sqlSchema));
     } catch {
       /* unreadable file */
     }
