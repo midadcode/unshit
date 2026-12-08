@@ -128,6 +128,47 @@ export const DEFAULT_CONFIG: UnshitConfig = {
   aiModel: 'opencode/big-pickle',
 };
 
+/** Keys a project may set that are optional on `UnshitConfig`, so they are absent from the defaults. */
+const OPTIONAL_CONFIG_KEYS = [
+  'aiModel',
+  'verifyCommand',
+  'layers',
+  'unassignedLayer',
+  'structure',
+  'plugins',
+  'runtimeTokens',
+];
+
+/** Levenshtein distance, used only to suggest a real key for a typo. */
+function editDistance(a: string, b: string): number {
+  const prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    let diagonal = prev[0]!;
+    prev[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const above = prev[j]!;
+      prev[j] = Math.min(prev[j]! + 1, prev[j - 1]! + 1, diagonal + (a[i - 1] === b[j - 1] ? 0 : 1));
+      diagonal = above;
+    }
+  }
+  return prev[b.length]!;
+}
+
+/**
+ * Warns once for every key `unshit.config.json` sets that unshit does not read. A typo such as
+ * `scanComponentStyle` otherwise does nothing at all and the scan still looks correct.
+ */
+function warnUnknownConfigKeys(parsed: Record<string, unknown>): void {
+  const known = [...Object.keys(DEFAULT_CONFIG), ...OPTIONAL_CONFIG_KEYS];
+  for (const key of Object.keys(parsed)) {
+    if (known.includes(key)) continue;
+    const suggestion = known
+      .filter((candidate) => Math.abs(candidate.length - key.length) <= 2 && editDistance(candidate, key) <= 2)
+      .sort((a, b) => editDistance(a, key) - editDistance(b, key) || a.localeCompare(b))[0];
+    console.warn(`unshit: ignoring unknown config key "${key}"${suggestion === undefined ? '' : ` (did you mean "${suggestion}"?)`}`);
+  }
+}
+
 /**
  * Loads `unshit.config.json` from `rootDir` if present, merged over defaults.
  */
@@ -144,6 +185,10 @@ export async function loadConfig(rootDir: string): Promise<UnshitConfig> {
     }
     const message = err instanceof Error ? err.message : String(err);
     throw new Error(`unshit.config.json: ${message}`);
+  }
+
+  if (parsed !== undefined && parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) {
+    warnUnknownConfigKeys(parsed as Record<string, unknown>);
   }
 
   const config: UnshitConfig = {

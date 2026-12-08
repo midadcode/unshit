@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - `ts/unused-file` no longer reports `*_test.*` / `*_spec.*` files, or `gulpfile.*`, `Gruntfile.*`, `webpack.mix.*`, as dead code. The test runner and those tools load them by name with no import, so they were false positives, and `fix --delete-files` would have deleted them.
 
 ### Changed
+- `unshit.config.json` keys that unshit does not read now print one warning naming the key, with a suggestion when it is one edit away from a real key. A typo such as `scanComponentStyle` used to do nothing at all and the scan still looked correct.
 - A scan that analyzed no files is now `INCOMPLETE (no files analyzed)`: it prints no grade and exits 3, so a CI guard cannot pass on a project it never looked at. Before, an empty scan, or one whose every file was excluded or unsupported, printed `100/100 (Grade A)` and exited 0. This changes the `scan` contract for zero-file projects.
 - `slop/redundant-catch` on an empty `catch {}` is now `info` with fixability `manual` (it was `warn` / `ai`). Cleanup like `try { stream.destroy(); } catch {}` is idiomatic, and the fixer never touched these, so the finding promised a fix that was always skipped. A comment inside the block saying why it is safe still silences it. A catch that only rethrows is unchanged: `warn`, and `fix --apply` unwraps it.
 
