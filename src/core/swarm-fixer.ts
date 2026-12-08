@@ -133,7 +133,9 @@ async function applyPatchBatch(
 }
 
 /** Compare-and-swap landing: only land while HEAD still matches the pinned base. */
-async function landPatches(
+// Exported for tests: the window it guards (your tree changing between the agent and the landing)
+// has no other seam, so the guard is tested directly rather than only through the whole run.
+export async function landPatches(
   rootDir: string,
   stagingPath: string,
   baseSha: string,

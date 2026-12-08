@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { chmod, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
@@ -8,7 +9,7 @@ import { promisify } from 'node:util';
 import { DEFAULT_CONFIG } from '../src/config.js';
 import { runFix } from '../src/core/fixer.js';
 import { runScan } from '../src/core/scanner.js';
-import { runSwarmFix } from '../src/core/swarm-fixer.js';
+import { landPatches, runSwarmFix } from '../src/core/swarm-fixer.js';
 import { abortSwarmFix, acquireFixLock, createWorktree, releaseFixLock, worktreeRoot } from '../src/core/swarm-runtime.js';
 
 const execFileAsync = promisify(execFile);
@@ -172,9 +173,40 @@ test('agent worktrees live outside the project and --abort finds them there', as
   });
 });
 
-test('a landing that cannot apply leaves your uncommitted work alone', async () => {
+async function worktreeAddRunsPostCheckout(): Promise<boolean> {
+  const dir = await mkdtemp(join(tmpdir(), 'unshit-hook-probe-'));
+  const marker = join(dir, '.probe-fired');
+  try {
+    for (const args of [['init', '-q'], ['config', 'user.email', 't@e.com'], ['config', 'user.name', 'T']]) {
+      await execFileAsync('git', args, { cwd: dir });
+    }
+    await writeFile(join(dir, 'a.ts'), ORIGINAL, 'utf8');
+    await execFileAsync('git', ['add', '-A'], { cwd: dir });
+    await execFileAsync('git', ['commit', '-qm', 'init'], { cwd: dir });
+    const hook = join(dir, '.git', 'hooks', 'post-checkout');
+    await writeFile(hook, ['#!/bin/sh', `printf fired > '${marker}'`, ''].join('\n'), 'utf8');
+    await chmod(hook, 0o755);
+    await execFileAsync('git', ['worktree', 'add', '-q', join(dir, '.probe-wt'), 'HEAD'], { cwd: dir });
+    return existsSync(marker);
+  } catch {
+    return false;
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+test('a landing that cannot apply leaves your uncommitted work alone', async (t) => {
+  // The only seam between the tree-change check and the landing is the creation of the staging
+  // worktree, so this end-to-end case drives the guard with a post-checkout hook that edits your
+  // tree at that moment. git only runs post-checkout for `git worktree add` from 2.35 on: on 2.34
+  // the hook never fires, your tree never changes, the landing succeeds, and this test used to
+  // fail for a reason that had nothing to do with the guard. Say so instead of passing quietly;
+  // the guard itself is covered directly by the two tests below, on any git.
+  if (!(await worktreeAddRunsPostCheckout())) {
+    t.skip('git before 2.35 does not run post-checkout for git worktree add');
+    return;
+  }
   await withRepo({ 'a.ts': ORIGINAL }, FIX_ALL, async (dir) => {
-    // post-checkout runs when the staging worktree is created: after the agent, before the landing.
     const hook = join(dir, '.git', 'hooks', 'post-checkout');
     await writeFile(hook, [
       '#!/bin/sh',
@@ -187,6 +219,48 @@ test('a landing that cannot apply leaves your uncommitted work alone', async () 
     assert.equal(await readFile(join(dir, 'a.ts'), 'utf8'), 'const mine = 1;\n');
     assert.equal(await readFile(join(dir, 'note.txt'), 'utf8'), 'keep\n');
   });
+});
+
+async function landingFixture(): Promise<{ dir: string; staging: string; baseSha: string }> {
+  const dir = await mkdtemp(join(tmpdir(), 'unshit-land-'));
+  for (const args of [['init', '-q'], ['config', 'user.email', 't@e.com'], ['config', 'user.name', 'T']]) {
+    await execFileAsync('git', args, { cwd: dir });
+  }
+  await writeFile(join(dir, '.gitignore'), '.unshit/\n.staging-wt/\n', 'utf8');
+  await writeFile(join(dir, 'a.ts'), ORIGINAL, 'utf8');
+  await execFileAsync('git', ['add', '-A'], { cwd: dir });
+  await execFileAsync('git', ['commit', '-qm', 'init'], { cwd: dir });
+  const baseSha = (await execFileAsync('git', ['rev-parse', 'HEAD'], { cwd: dir })).stdout.trim();
+  const staging = join(dir, '.staging-wt');
+  await createWorktree(dir, staging, baseSha);
+  // The agent's fix, staged in the staging worktree exactly as applyPatchBatch leaves it.
+  await writeFile(join(staging, 'a.ts'), FIXED, 'utf8');
+  await execFileAsync('git', ['add', '-A'], { cwd: staging });
+  return { dir, staging, baseSha };
+}
+
+test('the landing writes nothing when your tree changed under it, and keeps your work', async () => {
+  const { dir, staging, baseSha } = await landingFixture();
+  try {
+    // You edit the same file while the fix is in flight, and leave an untracked file behind.
+    await writeFile(join(dir, 'a.ts'), 'const mine = 1;\n', 'utf8');
+    await writeFile(join(dir, 'note.txt'), 'keep\n', 'utf8');
+    assert.deepEqual(await landPatches(dir, staging, baseSha, ['a.ts']), []);
+    assert.equal(await readFile(join(dir, 'a.ts'), 'utf8'), 'const mine = 1;\n');
+    assert.equal(await readFile(join(dir, 'note.txt'), 'utf8'), 'keep\n');
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('the landing applies the fix when your tree is untouched', async () => {
+  const { dir, staging, baseSha } = await landingFixture();
+  try {
+    assert.deepEqual(await landPatches(dir, staging, baseSha, ['a.ts']), ['a.ts']);
+    assert.equal(await readFile(join(dir, 'a.ts'), 'utf8'), FIXED);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
 
 test('runs racing for the same stale lock: exactly one gets it', async () => {
